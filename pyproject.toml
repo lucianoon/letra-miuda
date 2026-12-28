@@ -1,0 +1,13 @@
+[project]
+name = "letra-miuda"
+version = "0.1.0"
+description = "Teste de viabilidade: modelos pequenos leem estatísticas oficiais brasileiras sem cair em armadilhas de método?"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
