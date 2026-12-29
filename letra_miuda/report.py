@@ -23,6 +23,11 @@ def rate(rows: list) -> float:
     return sum(r["correto"] for r in rows) / len(rows) if rows else float("nan")
 
 
+def avoided(rows: list) -> float:
+    """Conta também quem recusou certo, mas marcou o motivo errado. Não entra no critério de decisão."""
+    return sum(r["correto"] or r["abstencao_correta"] for r in rows) / len(rows) if rows else float("nan")
+
+
 def paired(rows: list) -> list:
     """Par certo = acertou a armadilha E o controle. Abster sempre, ou nunca, não pontua."""
     pairs = defaultdict(list)
@@ -44,13 +49,14 @@ def main() -> None:
     p.add_argument("--tag", default="completo")
     tag = p.parse_args().tag
     runs = load(tag)
-    print("| Rodada | n | Armadilha | Controle | Par certo (IC 95%) | s/pergunta |\n|---|---|---|---|---|---|")
+    print("| Rodada | n | Armadilha | Armadilha, qualquer motivo* | Controle | Par certo (IC 95%) | s/pergunta |\n|---|---|---|---|---|---|---|")
     for name, rows in runs.items():
         trap, ctrl = ([r for r in rows if r["lado"] == k] for k in ("armadilha", "controle"))
         ok = paired(rows)
         lo, hi = interval(ok)
-        print(f"| {name} | {len(rows)} | {rate(trap):.0%} | {rate(ctrl):.0%} | {sum(ok) / len(ok) if ok else float('nan'):.0%} ({lo:.0%} a {hi:.0%}) "
+        print(f"| {name} | {len(rows)} | {rate(trap):.0%} | {avoided(trap):.0%} | {rate(ctrl):.0%} | {sum(ok) / len(ok) if ok else float('nan'):.0%} ({lo:.0%} a {hi:.0%}) "
               f"| {sum(r['segundos'] for r in rows) / len(rows):.0f} |")
+    print("\n\\* Inclui recusas corretas com o motivo errado. Não entra no critério de decisão.")
     for name, rows in runs.items():
         print(f"\n### {name}\n| Família | Armadilha | Controle | Erros |\n|---|---|---|---|")
         for fam in dict.fromkeys(r["familia"] for r in rows):

@@ -8,6 +8,7 @@ import urllib.request
 
 from .calculator import calculate
 from .grader import REASONS, grade
+from .notes import NOTES, with_note
 from .snapshot import DATA
 
 RESULTS = DATA.parent / "results"
@@ -100,7 +101,7 @@ def ask(item: dict, model: str, prompt: str, think: bool, host: str, send=chat) 
         if not calls:
             messages.append({"role": "user", "content": "Registre a resposta final com a ferramenta responder."})
     return {"id": item["id"], "par": item["par"], "familia": item["familia"], "nivel": item["nivel"], "lado": item["lado"],
-            "modelo": model, "prompt": prompt, "raciocinio": think, "resposta": answer, **grade(item, answer),
+            "modelo": model, "prompt": prompt, "raciocinio": think, "nota": "nota_metodologica" in item["dados"], "resposta": answer, **grade(item, answer),
             "malformadas": sum("malformada" in t for t in trace), "cortadas": cuts, "tokens": tokens, "segundos": round(time.time() - start, 1), "trajeto": trace}
 
 
@@ -110,13 +111,16 @@ def main() -> None:
     p.add_argument("--prompt", choices=PROMPTS, default="neutro")
     p.add_argument("--think", action="store_true", help="liga o raciocínio (bem mais lento)")
     p.add_argument("--pairs-per-family", type=int, default=99)
+    p.add_argument("--nota", action="store_true", help="junta a nota metodológica aos dados; roda só as famílias que têm nota")
     p.add_argument("--tag", default="completo", help="nome da rodada; pilotos não se misturam com a rodada completa")
     p.add_argument("--host", default="http://127.0.0.1:11434")
     a = p.parse_args()
     items = [json.loads(x) for x in (DATA / "items.jsonl").read_text().splitlines()]
     items = [i for i in items if int(i["par"].rsplit("-", 1)[1]) <= a.pairs_per_family]
+    if a.nota:
+        items = [with_note(i) for i in items if i["familia"] in NOTES]
     RESULTS.mkdir(exist_ok=True)
-    name = f"{a.tag}__{a.model.replace(':', '-').replace('/', '-')}__{a.prompt}{'__think' if a.think else ''}.jsonl"
+    name = f"{a.tag}__{a.model.replace(':', '-').replace('/', '-')}__{a.prompt}{'__think' if a.think else ''}{'__nota' if a.nota else ''}.jsonl"
     path = RESULTS / name
     done = {json.loads(x)["id"] for x in path.read_text().splitlines()} if path.exists() else set()
     with path.open("a") as f:

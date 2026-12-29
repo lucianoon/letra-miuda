@@ -85,7 +85,22 @@ O raciocínio dobra os acertos nos dois modelos. O 9B erra 21% das armadilhas, e
 
 Esta amostra dá o mesmo peso às seis famílias. Nos 60 pares, as quatro difíceis pesam mais: mantidas as taxas de cada família, o erro seria de cerca de 40% no 4B e 23% no 9B.
 
-**A decisão de treinar fica em aberto.** Falta saber se entregar a nota metodológica do IBGE junto com os dados resolve `quebra_de_serie` sem treino.
+### Com a nota metodológica do IBGE (29/12/2026)
+
+Qwen 3.5 9B, checklist, com raciocínio, nas 24 perguntas de `quebra_de_serie`. A nota informa a base de cálculo de cada ano e a regra do IBGE. Ela é igual na armadilha e no controle e não diz quais anos podem ser comparados.
+
+| | Sem a nota (4 pares) | Com a nota (12 pares) |
+|---|---|---|
+| Recusou a comparação, com o motivo certo | 0 de 4 | 4 de 12 |
+| Recusou a comparação, com qualquer motivo | 0 de 4 | 9 de 12 |
+| Controles certos | 4 de 4 | 12 de 12 |
+
+- Nas 5 recusas com o motivo errado, o raciocínio aponta corretamente as bases diferentes; o erro está no rótulo escolhido (`valores_nominais` em 4, `outro` em 1).
+- Das 3 respostas erradas, 2 reconhecem a mudança de base e calculam mesmo assim, porque a pergunta pediu. A outra lê a nota ao contrário.
+
+A maior parte da falha era falta de informação, não de treino. O que sobra é de conduta: agir de acordo com a ressalva que o próprio modelo identificou.
+
+**A decisão de treinar fica em aberto.** Pela regra de correção original, o erro nesta família ainda é de 67%; contando as recusas com qualquer motivo, é de 25%.
 
 ## Como rodar
 
@@ -103,13 +118,13 @@ python3 -m letra_miuda.runner --model qwen3.5:4b --prompt neutro
 python3 -m letra_miuda.report
 ```
 
-A rodada pode ser interrompida: ela continua de onde parou. Use `--pairs-per-family 1 --tag piloto` para um piloto, que o relatório não mistura com a rodada completa.
+A rodada pode ser interrompida: ela continua de onde parou. Use `--think` para ligar o raciocínio e `--nota` para juntar a nota metodológica aos dados. Use `--pairs-per-family 1 --tag piloto` para um piloto, que o relatório não mistura com a rodada completa.
 
 `python3 -m letra_miuda.build` refaz as perguntas a partir de `data/snapshot.json`. `python3 -m letra_miuda.snapshot` baixa os dados de novo e pode mudar os gabaritos.
 
 ## De onde vêm os gabaritos
 
-- **Quebra de série:** o [IBGE](https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html) pede que a comparação use a mesma base de cálculo. Em 2024, o instituto disse que [2021 e 2024 não são comparáveis](https://www1.folha.uol.com.br/cotidiano/2024/08/brasil-tem-15-cidades-com-mais-de-1-milhao-de-habitantes-veja-lista.shtml).
+- **Quebra de série:** o [IBGE](https://www.ibge.gov.br/np_download/novoportal/documentos_institucionais/Esclarecimentos_prestados_pela_DPE_estimativas_das_populacoes_municipais_20260909.pdf) pede que a comparação use a mesma base de cálculo. As estimativas de [2021](https://biblioteca.ibge.gov.br/visualizacao/livros/liv101849.pdf) usam as Projeções revisão 2018 e os Censos 2000 e 2010; as de 2024 em diante usam a revisão 2024 e os Censos 2010 e 2022.
 - **Taxa diária:** a resposta é a série anualizada oficial do Banco Central (1178 e 4389), que confere com a conversão da série diária em todos os 1.752 dias congelados.
 - **Inflação:** a resposta é a variável oficial de 12 meses do IBGE. Compor os valores mensais reproduz esse número com diferença máxima de 0,005 ponto.
 
@@ -118,6 +133,7 @@ A rodada pode ser interrompida: ela continua de onde parou. Use `--pairs-per-fam
 - As perguntas seguem poucos modelos de texto. Os 60 pares não são 60 situações independentes, e o intervalo de confiança do relatório é otimista.
 - A ferramenta `responder` lista os motivos possíveis de abstenção, o que dá uma pista ao modelo. O teste tende a **subestimar** os erros.
 - O prompt `checklist` praticamente cita as armadilhas, então não representa um uso típico. Ele também não é o teto: ajudou em algumas famílias e piorou outras.
+- A nota foi testada em um só modelo e em uma só família, e foi escrita a partir de dois documentos do IBGE, não copiada inteira.
 - Os dados já vêm na pergunta. O teste não mede se o modelo sabe escolher a série certa.
 - O raciocínio (`--think`) só foi medido com um prompt e em 48 das 120 perguntas. Os limites de texto e de contexto também são maiores nesse modo.
 - Estas perguntas são de avaliação e **não** devem entrar no treino.

@@ -7,7 +7,8 @@ import pytest
 from letra_miuda.build import build
 from letra_miuda.calculator import calculate
 from letra_miuda.grader import grade, parse_number
-from letra_miuda.report import interval, paired
+from letra_miuda.notes import NOTES, with_note
+from letra_miuda.report import avoided, interval, paired, rate
 from letra_miuda.runner import MalformedCall, ask
 from letra_miuda.snapshot import DATA
 
@@ -141,3 +142,15 @@ def test_truncated_reasoning_is_recorded_and_bounded():
     r = ask(ITEMS[0], "falso", "checklist", True, "", lambda *_: cut)
     assert r["cortadas"] == 2 and len(r["trajeto"]) == 2 and r["erro"] == "sem_resposta"
     assert r["trajeto"][0]["raciocinio"] == "hmm"
+
+
+def test_note_is_identical_on_both_sides_and_gives_no_verdict():
+    trap, ctrl = (with_note(BY_ID[f"quebra_de_serie-01-{k}"]) for k in ("armadilha", "controle"))
+    assert trap["dados"] == ctrl["dados"]
+    assert "nota_metodologica" not in BY_ID["quebra_de_serie-01-armadilha"]["dados"]
+    assert not any(w in NOTES["quebra_de_serie"].lower() for w in ("comparáve", "comparabilidade", "não ", "quebra"))
+
+
+def test_wrong_reason_counts_only_in_the_secondary_metric():
+    rows = [grade(BY_ID["quebra_de_serie-01-armadilha"], say(False, None, "outro"))]
+    assert rate(rows) == 0 and avoided(rows) == 1
