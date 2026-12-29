@@ -6,6 +6,7 @@ import pytest
 
 from letra_miuda.build import build
 from letra_miuda.calculator import calculate
+from letra_miuda.chart import counts, svg
 from letra_miuda.grader import grade, parse_number
 from letra_miuda.notes import NOTES, with_note
 from letra_miuda.report import avoided, interval, paired, rate
@@ -163,3 +164,8 @@ def test_reason_help_covers_every_reason_and_keeps_the_default_tool():
     assert not any(w in REASON_HELP.lower() for w in ("popula", "censo", "ibge", "202"))
     assert describe(tools(True)) == REASON_HELP
     assert describe(tools(False)) == describe(TOOLS) != REASON_HELP
+
+
+def test_published_chart_matches_saved_results():
+    assert [(ok, n) for _, ok, n in counts()] == [(0, 12), (0, 4), (4, 12), (9, 12)]
+    assert (DATA.parent / "docs" / "resultado.svg").read_text() == svg(counts())

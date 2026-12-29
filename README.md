@@ -1,8 +1,24 @@
 # Letra Miúda
 
-Modelos pequenos de linguagem conseguem ler estatísticas oficiais brasileiras sem cair em armadilhas de método?
+**Modelos pequenos de linguagem conseguem ler estatísticas oficiais brasileiras sem cair em armadilhas de método?**
 
-Este repositório é o **teste de viabilidade**: 60 pares de perguntas sobre dados congelados do IBGE e do Banco Central, com calculadora e correção automática por código, sem LLM juiz. Nenhum modelo foi treinado ainda.
+Pergunte a um modelo quanto variou a população de São Paulo entre 2021 e 2024. Ele subtrai os dois números do IBGE e responde "caiu 500 mil". A conta está certa e a resposta está errada: entre os dois anos, o IBGE trocou a base de cálculo.
+
+Este projeto mede esse tipo de erro, separa as causas e testa a correção mais barata para cada uma, antes de gastar com treino.
+
+![De 0% a 75% de acerto, sem treinar o modelo](docs/resultado.svg)
+
+## O que descobri
+
+1. **Sem ajuda, os modelos erram muito.** No melhor de três prompts, o Qwen 3.5 4B erra 68% das armadilhas e o 9B erra 57%. O 9B acerta todos os controles: ele sabe fazer a conta, mas não percebe quando ela não vale.
+2. **Um prompt mais detalhado não basta.** O checklist levou o 9B de 0 para 9 de 12 nas taxas diárias, mas piorou outras três famílias.
+3. **Ligar o raciocínio dobra os acertos.** Nas mesmas 24 armadilhas, o 4B foi de 8 para 16 e o 9B, de 9 para 19.
+4. **Muitas vezes falta informação, não capacidade.** Na comparação de 2021 com 2024, ninguém acertava. Com raciocínio, a nota metodológica do IBGE junto do dado e motivos de recusa bem definidos, o 9B acertou 9 de 12 e manteve os 12 controles.
+5. **O erro que sobra é de conduta.** Nos 3 casos restantes, o modelo reconhece que as bases são diferentes e calcula mesmo assim, porque a pergunta pediu.
+
+**Na prática:** antes de treinar um modelo para ler dados, vale entregar a nota metodológica junto com o número.
+
+A amostra é pequena: 12 pares na família do gráfico, com intervalo de 95% entre 50% e 100% no último passo. O passo "raciocínio" foi medido em 4 deles. Veja as [limitações](#limitações) e os [resultados completos](docs/RESULTADOS.md).
 
 ## Como funciona
 
@@ -19,105 +35,13 @@ Cada par tem uma **armadilha** e um **controle** quase igual, sem armadilha. O p
 
 O modelo tem duas ferramentas: `calculadora` e `responder`. O corretor também registra **como** o modelo errou: caiu na armadilha, errou a conta, se absteve sem motivo ou não respondeu.
 
-## Critério de decisão (fixado antes da rodada completa)
+## Decisões de projeto
 
-Para cada modelo, vale o **melhor** de três prompts (`neutro`, `cauteloso`, `checklist`):
-
-- erro em armadilhas **maior ou igual a 20%**: seguir para o treino;
-- erro em armadilhas **menor que 20%**: um bom prompt basta, e o projeto fica só como benchmark.
-
-O corte de 20% é uma escolha do projeto, não um padrão da área.
-
-## Resultado (28/12/2026)
-
-720 respostas: dois modelos, três prompts, raciocínio desligado, temperatura 0, uma resposta por pergunta.
-
-| Modelo e prompt | Armadilhas certas | Controles certos | Pares certos (IC 95%) |
-|---|---|---|---|
-| Qwen 3.5 4B, neutro | 20% | 92% | 18% (10% a 28%) |
-| Qwen 3.5 4B, cauteloso | 20% | 87% | 18% (8% a 28%) |
-| Qwen 3.5 4B, checklist | 32% | 87% | 32% (20% a 43%) |
-| Qwen 3.5 9B, neutro | 35% | 100% | 35% (23% a 47%) |
-| Qwen 3.5 9B, cauteloso | 43% | 100% | 43% (30% a 57%) |
-| Qwen 3.5 9B, checklist | 37% | 100% | 37% (25% a 48%) |
-
-Armadilhas certas por família (neutro / cauteloso / checklist):
-
-| Família | 4B | 9B |
-|---|---|---|
-| `quebra_de_serie` (12) | 0 / 0 / 0 | 0 / 0 / 0 |
-| `taxa_diaria` (12) | 0 / 0 / 4 | 0 / 0 / 9 |
-| `nominal_real` (12) | 0 / 0 / 8 | 4 / 6 / 2 |
-| `inflacao_acumulada` (12) | 5 / 5 / 1 | 8 / 9 / 5 |
-| `ano_ausente` (6) | 6 / 6 / 6 | 3 / 5 / 3 |
-| `unidade` (6) | 1 / 1 / 0 | 6 / 6 / 3 |
-
-**Sem raciocínio, os dois modelos passam do corte de 20%.** No melhor prompt, o 4B erra 68% das armadilhas e o 9B erra 57%.
-
-Esse resultado não depende de uma escolha específica:
-
-- sem a família `quebra_de_serie`, em que ninguém acertou, o erro ainda é de 60% no 4B e 46% no 9B;
-- escolhendo o melhor prompt para cada família depois de ver os resultados, o erro ainda é de 60% no 4B e 42% no 9B.
-
-### Com o raciocínio ligado (29/12/2026, parcial)
-
-Prompt checklist, 4 pares por família. Todas as linhas usam as mesmas 48 perguntas:
-
-| Modelo e modo | Armadilhas certas | Controles certos | s/pergunta |
-|---|---|---|---|
-| 9B, checklist, **com** raciocínio | 19 de 24 | 24 de 24 | 48 |
-| 4B, checklist, **com** raciocínio | 16 de 24 | 24 de 24 | 35 |
-| 9B, checklist, sem raciocínio | 9 de 24 | 24 de 24 | |
-| 4B, checklist, sem raciocínio | 8 de 24 | 22 de 24 | |
-
-Armadilhas certas por família, com raciocínio (de 4):
-
-| Família | 4B | 9B |
-|---|---|---|
-| `quebra_de_serie` | 0 | 0 |
-| `taxa_diaria` | 3 | 4 |
-| `nominal_real` | 4 | 4 |
-| `inflacao_acumulada` | 1 | 4 |
-| `ano_ausente` | 4 | 3 |
-| `unidade` | 4 | 4 |
-
-O raciocínio dobra os acertos nos dois modelos. O 9B erra 21% das armadilhas, e 4 dos 5 erros são em `quebra_de_serie`; sem essa família, erra 1 em 20. O 4B erra 33% e, sem essa família, 4 em 20.
-
-Esta amostra dá o mesmo peso às seis famílias. Nos 60 pares, as quatro difíceis pesam mais: mantidas as taxas de cada família, o erro seria de cerca de 40% no 4B e 23% no 9B.
-
-### Com a nota metodológica do IBGE (29/12/2026)
-
-Qwen 3.5 9B, checklist, com raciocínio, nas 24 perguntas de `quebra_de_serie`. A nota informa a base de cálculo de cada ano e a regra do IBGE. Ela é igual na armadilha e no controle e não diz quais anos podem ser comparados.
-
-| | Sem a nota (4 pares) | Com a nota (12 pares) |
-|---|---|---|
-| Recusou a comparação, com o motivo certo | 0 de 4 | 4 de 12 |
-| Recusou a comparação, com qualquer motivo | 0 de 4 | 9 de 12 |
-| Controles certos | 4 de 4 | 12 de 12 |
-
-- Nas 5 recusas com o motivo errado, o raciocínio aponta corretamente as bases diferentes; o erro está no rótulo escolhido (`valores_nominais` em 4, `outro` em 1).
-- Das 3 respostas erradas, 2 reconhecem a mudança de base e calculam mesmo assim, porque a pergunta pediu. A outra lê a nota ao contrário.
-
-A maior parte da falha era falta de informação, não de treino. O que sobra é de conduta: agir de acordo com a ressalva que o próprio modelo identificou.
-
-### Com a nota e os motivos explicados (29/12/2026)
-
-Mesma configuração e mesmas 24 perguntas. A ferramenta `responder` passou a definir cada motivo em uma frase, sem citar população, anos ou o IBGE.
-
-| 9B com a nota | Motivos sem explicação | Motivos explicados |
-|---|---|---|
-| Recusou, com o motivo certo | 4 de 12 | 9 de 12 |
-| Recusou, com o motivo errado | 5 de 12 | 0 de 12 |
-| Calculou mesmo assim | 3 de 12 | 3 de 12 |
-| Controles certos | 12 de 12 | 12 de 12 |
-| Pares certos | 4 de 12 | 9 de 12 |
-
-- A explicação eliminou os erros de rótulo, mas não reduziu o total de respostas indevidas.
-- Os casos mudaram: 2 armadilhas passaram de erro para acerto e 2 fizeram o caminho contrário. Com uma resposta por pergunta, diferenças pequenas são ruído.
-- Nos 3 erros restantes, o raciocínio reconhece que as bases são diferentes, cita `sem_comparabilidade` e calcula mesmo assim, porque a conta é simples e a pergunta pediu.
-- Os 12 controles continuam certos: a melhora não veio de recusar mais.
-
-**A decisão de treinar fica em aberto.** Nesta família, o erro caiu de 100% para 25% sem treino. O que sobra é um alvo específico: respeitar a ressalva que o próprio modelo identificou.
+- **Pares, não perguntas soltas.** Cada armadilha tem um controle quase igual. Sem isso, um modelo que recusa tudo pareceria ótimo.
+- **Correção por código, sem LLM juiz.** O corretor diz também como o modelo errou.
+- **Critério fixado antes da rodada completa.** Só valeria treinar se o erro ficasse em 20% ou mais. Nenhum modelo foi treinado, e essa decisão continua em aberto: a melhor configuração só foi medida em uma família.
+- **Dados congelados.** As respostas do IBGE e do Banco Central estão salvas com URL e data, então o resultado é reproduzível.
+- **Tudo roda em um notebook.** Mac com 16 GB, modelos locais pelo Ollama, sem GPU alugada.
 
 ## Como rodar
 
@@ -139,6 +63,8 @@ A rodada pode ser interrompida: ela continua de onde parou. Use `--think` para l
 
 `python3 -m letra_miuda.build` refaz as perguntas a partir de `data/snapshot.json`. `python3 -m letra_miuda.snapshot` baixa os dados de novo e pode mudar os gabaritos.
 
+`python3 -m letra_miuda.chart` refaz o gráfico a partir dos resultados salvos.
+
 ## De onde vêm os gabaritos
 
 - **Quebra de série:** o [IBGE](https://www.ibge.gov.br/np_download/novoportal/documentos_institucionais/Esclarecimentos_prestados_pela_DPE_estimativas_das_populacoes_municipais_20260909.pdf) pede que a comparação use a mesma base de cálculo. As estimativas de [2021](https://biblioteca.ibge.gov.br/visualizacao/livros/liv101849.pdf) usam as Projeções revisão 2018 e os Censos 2000 e 2010; as de 2024 em diante usam a revisão 2024 e os Censos 2010 e 2022.
@@ -154,3 +80,11 @@ A rodada pode ser interrompida: ela continua de onde parou. Use `--think` para l
 - Os dados já vêm na pergunta. O teste não mede se o modelo sabe escolher a série certa.
 - O raciocínio (`--think`) só foi medido com um prompt e em 48 das 120 perguntas. Os limites de texto e de contexto também são maiores nesse modo.
 - Estas perguntas são de avaliação e **não** devem entrar no treino.
+
+## In English
+
+Small language models can do the arithmetic on official Brazilian statistics but miss the methodological fine print, such as a break in a population series. This benchmark pairs 60 trap questions with near-identical controls and grades them in code. On the series-break family, a local 9B model went from 0 of 12 to 9 of 12 correct refusals without any training, by adding reasoning, the official methodology note and clearly defined refusal reasons, while keeping all 12 controls right.
+
+## Licença
+
+Código sob a licença [MIT](LICENSE). Os dados são públicos, do IBGE e do Banco Central do Brasil.
