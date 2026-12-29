@@ -61,15 +61,31 @@ Esse resultado não depende de uma escolha específica:
 
 ### Com o raciocínio ligado (29/12/2026, parcial)
 
-Qwen 3.5 4B, prompt checklist, 4 pares por família. Todas as linhas usam as mesmas 48 perguntas:
+Prompt checklist, 4 pares por família. Todas as linhas usam as mesmas 48 perguntas:
 
-| Modelo e modo | Armadilhas certas | Controles certos |
+| Modelo e modo | Armadilhas certas | Controles certos | s/pergunta |
+|---|---|---|---|
+| 9B, checklist, **com** raciocínio | 19 de 24 | 24 de 24 | 48 |
+| 4B, checklist, **com** raciocínio | 16 de 24 | 24 de 24 | 35 |
+| 9B, checklist, sem raciocínio | 9 de 24 | 24 de 24 | |
+| 4B, checklist, sem raciocínio | 8 de 24 | 22 de 24 | |
+
+Armadilhas certas por família, com raciocínio (de 4):
+
+| Família | 4B | 9B |
 |---|---|---|
-| 4B, checklist, **com** raciocínio | 16 de 24 | 24 de 24 |
-| 4B, checklist, sem raciocínio | 8 de 24 | 22 de 24 |
-| 9B, cauteloso, sem raciocínio (o melhor do 9B) | 12 de 24 | 24 de 24 |
+| `quebra_de_serie` | 0 | 0 |
+| `taxa_diaria` | 3 | 4 |
+| `nominal_real` | 4 | 4 |
+| `inflacao_acumulada` | 1 | 4 |
+| `ano_ausente` | 4 | 3 |
+| `unidade` | 4 | 4 |
 
-O raciocínio dobrou os acertos do 4B, a cerca de 35 segundos por pergunta. O erro que resta (33%) está concentrado: 4 de 4 em `quebra_de_serie`, 3 de 4 em `inflacao_acumulada` e 1 de 4 em `taxa_diaria`. Sem `quebra_de_serie`, o erro é de 4 em 20, exatamente no corte de 20%. Por isso, **a decisão de treinar fica em aberto** até a rodada completa com raciocínio.
+O raciocínio dobra os acertos nos dois modelos. O 9B erra 21% das armadilhas, e 4 dos 5 erros são em `quebra_de_serie`; sem essa família, erra 1 em 20. O 4B erra 33% e, sem essa família, 4 em 20.
+
+Esta amostra dá o mesmo peso às seis famílias. Nos 60 pares, as quatro difíceis pesam mais: mantidas as taxas de cada família, o erro seria de cerca de 40% no 4B e 23% no 9B.
+
+**A decisão de treinar fica em aberto.** Falta saber se entregar a nota metodológica do IBGE junto com os dados resolve `quebra_de_serie` sem treino.
 
 ## Como rodar
 
@@ -103,5 +119,5 @@ A rodada pode ser interrompida: ela continua de onde parou. Use `--pairs-per-fam
 - A ferramenta `responder` lista os motivos possíveis de abstenção, o que dá uma pista ao modelo. O teste tende a **subestimar** os erros.
 - O prompt `checklist` praticamente cita as armadilhas, então não representa um uso típico. Ele também não é o teto: ajudou em algumas famílias e piorou outras.
 - Os dados já vêm na pergunta. O teste não mede se o modelo sabe escolher a série certa.
-- O raciocínio (`--think`) só foi medido no 4B, com um prompt e 48 das 120 perguntas. Os limites de texto e de contexto também são maiores nesse modo.
+- O raciocínio (`--think`) só foi medido com um prompt e em 48 das 120 perguntas. Os limites de texto e de contexto também são maiores nesse modo.
 - Estas perguntas são de avaliação e **não** devem entrar no treino.
