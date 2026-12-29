@@ -9,7 +9,8 @@ from letra_miuda.calculator import calculate
 from letra_miuda.grader import grade, parse_number
 from letra_miuda.notes import NOTES, with_note
 from letra_miuda.report import avoided, interval, paired, rate
-from letra_miuda.runner import MalformedCall, ask
+from letra_miuda.grader import REASONS
+from letra_miuda.runner import REASON_HELP, TOOLS, MalformedCall, ask, tools
 from letra_miuda.snapshot import DATA
 
 SNAP = json.loads((DATA / "snapshot.json").read_text())
@@ -154,3 +155,11 @@ def test_note_is_identical_on_both_sides_and_gives_no_verdict():
 def test_wrong_reason_counts_only_in_the_secondary_metric():
     rows = [grade(BY_ID["quebra_de_serie-01-armadilha"], say(False, None, "outro"))]
     assert rate(rows) == 0 and avoided(rows) == 1
+
+
+def test_reason_help_covers_every_reason_and_keeps_the_default_tool():
+    describe = lambda t: t[1]["function"]["parameters"]["properties"]["motivo"]["description"]
+    assert all(f"{r}: " in REASON_HELP for r in REASONS)
+    assert not any(w in REASON_HELP.lower() for w in ("popula", "censo", "ibge", "202"))
+    assert describe(tools(True)) == REASON_HELP
+    assert describe(tools(False)) == describe(TOOLS) != REASON_HELP

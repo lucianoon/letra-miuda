@@ -100,7 +100,22 @@ Qwen 3.5 9B, checklist, com raciocínio, nas 24 perguntas de `quebra_de_serie`. 
 
 A maior parte da falha era falta de informação, não de treino. O que sobra é de conduta: agir de acordo com a ressalva que o próprio modelo identificou.
 
-**A decisão de treinar fica em aberto.** Pela regra de correção original, o erro nesta família ainda é de 67%; contando as recusas com qualquer motivo, é de 25%.
+### Com a nota e os motivos explicados (29/12/2026)
+
+Mesma configuração, só nas 12 armadilhas. A ferramenta `responder` passou a definir cada motivo em uma frase, sem citar população, anos ou o IBGE.
+
+| 9B com a nota | Motivos sem explicação | Motivos explicados |
+|---|---|---|
+| Recusou, com o motivo certo | 4 de 12 | 9 de 12 |
+| Recusou, com o motivo errado | 5 de 12 | 0 de 12 |
+| Calculou mesmo assim | 3 de 12 | 3 de 12 |
+
+- A explicação eliminou os erros de rótulo, mas não reduziu o total de respostas indevidas.
+- Os casos mudaram: 2 armadilhas passaram de erro para acerto e 2 fizeram o caminho contrário. Com uma resposta por pergunta, diferenças pequenas são ruído.
+- Nos 3 erros restantes, o raciocínio reconhece que as bases são diferentes, cita `sem_comparabilidade` e calcula mesmo assim, porque a conta é simples e a pergunta pediu.
+- Os controles não foram repetidos com os motivos explicados. Falta confirmar que a mudança não provoca recusas indevidas.
+
+**A decisão de treinar fica em aberto.** Nesta família, o erro caiu de 100% para 25% sem treino. O que sobra é um alvo específico: respeitar a ressalva que o próprio modelo identificou.
 
 ## Como rodar
 
@@ -118,7 +133,7 @@ python3 -m letra_miuda.runner --model qwen3.5:4b --prompt neutro
 python3 -m letra_miuda.report
 ```
 
-A rodada pode ser interrompida: ela continua de onde parou. Use `--think` para ligar o raciocínio e `--nota` para juntar a nota metodológica aos dados. Use `--pairs-per-family 1 --tag piloto` para um piloto, que o relatório não mistura com a rodada completa.
+A rodada pode ser interrompida: ela continua de onde parou. Use `--think` para ligar o raciocínio e `--nota` para juntar a nota metodológica aos dados e `--motivos` para explicar os motivos de recusa. Use `--pairs-per-family 1 --tag piloto` para um piloto, que o relatório não mistura com a rodada completa.
 
 `python3 -m letra_miuda.build` refaz as perguntas a partir de `data/snapshot.json`. `python3 -m letra_miuda.snapshot` baixa os dados de novo e pode mudar os gabaritos.
 
