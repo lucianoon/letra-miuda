@@ -28,6 +28,39 @@ Para cada modelo, vale o **melhor** de três prompts (`neutro`, `cauteloso`, `ch
 
 O corte de 20% é uma escolha do projeto, não um padrão da área.
 
+## Resultado (28/12/2026)
+
+720 respostas: dois modelos, três prompts, raciocínio desligado, temperatura 0, uma resposta por pergunta.
+
+| Modelo e prompt | Armadilhas certas | Controles certos | Pares certos (IC 95%) |
+|---|---|---|---|
+| Qwen 3.5 4B, neutro | 20% | 92% | 18% (10% a 28%) |
+| Qwen 3.5 4B, cauteloso | 20% | 87% | 18% (8% a 28%) |
+| Qwen 3.5 4B, checklist | 32% | 87% | 32% (20% a 43%) |
+| Qwen 3.5 9B, neutro | 35% | 100% | 35% (23% a 47%) |
+| Qwen 3.5 9B, cauteloso | 43% | 100% | 43% (30% a 57%) |
+| Qwen 3.5 9B, checklist | 37% | 100% | 37% (25% a 48%) |
+
+Armadilhas certas por família (neutro / cauteloso / checklist):
+
+| Família | 4B | 9B |
+|---|---|---|
+| `quebra_de_serie` (12) | 0 / 0 / 0 | 0 / 0 / 0 |
+| `taxa_diaria` (12) | 0 / 0 / 4 | 0 / 0 / 9 |
+| `nominal_real` (12) | 0 / 0 / 8 | 4 / 6 / 2 |
+| `inflacao_acumulada` (12) | 5 / 5 / 1 | 8 / 9 / 5 |
+| `ano_ausente` (6) | 6 / 6 / 6 | 3 / 5 / 3 |
+| `unidade` (6) | 1 / 1 / 0 | 6 / 6 / 3 |
+
+**Decisão: os dois modelos passam do corte de 20%.** No melhor prompt, o 4B erra 68% das armadilhas e o 9B erra 57%.
+
+A decisão não depende de uma escolha específica:
+
+- sem a família `quebra_de_serie`, em que ninguém acertou, o erro ainda é de 60% no 4B e 46% no 9B;
+- escolhendo o melhor prompt para cada família depois de ver os resultados, o erro ainda é de 60% no 4B e 42% no 9B.
+
+Antes de treinar, falta medir os modelos com o raciocínio ligado.
+
 ## Como rodar
 
 Precisa do [Ollama](https://ollama.com) aberto, com os modelos baixados. Só os testes usam uma dependência (`pytest`).
@@ -58,7 +91,7 @@ A rodada pode ser interrompida: ela continua de onde parou. Use `--pairs-per-fam
 
 - As perguntas seguem poucos modelos de texto. Os 60 pares não são 60 situações independentes, e o intervalo de confiança do relatório é otimista.
 - A ferramenta `responder` lista os motivos possíveis de abstenção, o que dá uma pista ao modelo. O teste tende a **subestimar** os erros.
-- O prompt `checklist` praticamente cita as armadilhas. Ele mede o teto do que um prompt consegue, não um uso típico.
+- O prompt `checklist` praticamente cita as armadilhas, então não representa um uso típico. Ele também não é o teto: ajudou em algumas famílias e piorou outras.
 - Os dados já vêm na pergunta. O teste não mede se o modelo sabe escolher a série certa.
 - O raciocínio fica desligado por padrão, porque é lento no Mac. Ligá-lo (`--think`) pode reduzir os erros e deve ser medido antes de gastar com treino.
 - Estas perguntas são de avaliação e **não** devem entrar no treino.
