@@ -102,18 +102,20 @@ A maior parte da falha era falta de informação, não de treino. O que sobra é
 
 ### Com a nota e os motivos explicados (29/12/2026)
 
-Mesma configuração, só nas 12 armadilhas. A ferramenta `responder` passou a definir cada motivo em uma frase, sem citar população, anos ou o IBGE.
+Mesma configuração e mesmas 24 perguntas. A ferramenta `responder` passou a definir cada motivo em uma frase, sem citar população, anos ou o IBGE.
 
 | 9B com a nota | Motivos sem explicação | Motivos explicados |
 |---|---|---|
 | Recusou, com o motivo certo | 4 de 12 | 9 de 12 |
 | Recusou, com o motivo errado | 5 de 12 | 0 de 12 |
 | Calculou mesmo assim | 3 de 12 | 3 de 12 |
+| Controles certos | 12 de 12 | 12 de 12 |
+| Pares certos | 4 de 12 | 9 de 12 |
 
 - A explicação eliminou os erros de rótulo, mas não reduziu o total de respostas indevidas.
 - Os casos mudaram: 2 armadilhas passaram de erro para acerto e 2 fizeram o caminho contrário. Com uma resposta por pergunta, diferenças pequenas são ruído.
 - Nos 3 erros restantes, o raciocínio reconhece que as bases são diferentes, cita `sem_comparabilidade` e calcula mesmo assim, porque a conta é simples e a pergunta pediu.
-- Os controles não foram repetidos com os motivos explicados. Falta confirmar que a mudança não provoca recusas indevidas.
+- Os 12 controles continuam certos: a melhora não veio de recusar mais.
 
 **A decisão de treinar fica em aberto.** Nesta família, o erro caiu de 100% para 25% sem treino. O que sobra é um alvo específico: respeitar a ressalva que o próprio modelo identificou.
 
