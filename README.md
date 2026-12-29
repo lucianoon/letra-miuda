@@ -52,14 +52,24 @@ Armadilhas certas por família (neutro / cauteloso / checklist):
 | `ano_ausente` (6) | 6 / 6 / 6 | 3 / 5 / 3 |
 | `unidade` (6) | 1 / 1 / 0 | 6 / 6 / 3 |
 
-**Decisão: os dois modelos passam do corte de 20%.** No melhor prompt, o 4B erra 68% das armadilhas e o 9B erra 57%.
+**Sem raciocínio, os dois modelos passam do corte de 20%.** No melhor prompt, o 4B erra 68% das armadilhas e o 9B erra 57%.
 
-A decisão não depende de uma escolha específica:
+Esse resultado não depende de uma escolha específica:
 
 - sem a família `quebra_de_serie`, em que ninguém acertou, o erro ainda é de 60% no 4B e 46% no 9B;
 - escolhendo o melhor prompt para cada família depois de ver os resultados, o erro ainda é de 60% no 4B e 42% no 9B.
 
-Antes de treinar, falta medir os modelos com o raciocínio ligado.
+### Com o raciocínio ligado (29/12/2026, parcial)
+
+Qwen 3.5 4B, prompt checklist, 4 pares por família. Todas as linhas usam as mesmas 48 perguntas:
+
+| Modelo e modo | Armadilhas certas | Controles certos |
+|---|---|---|
+| 4B, checklist, **com** raciocínio | 16 de 24 | 24 de 24 |
+| 4B, checklist, sem raciocínio | 8 de 24 | 22 de 24 |
+| 9B, cauteloso, sem raciocínio (o melhor do 9B) | 12 de 24 | 24 de 24 |
+
+O raciocínio dobrou os acertos do 4B, a cerca de 35 segundos por pergunta. O erro que resta (33%) está concentrado: 4 de 4 em `quebra_de_serie`, 3 de 4 em `inflacao_acumulada` e 1 de 4 em `taxa_diaria`. Sem `quebra_de_serie`, o erro é de 4 em 20, exatamente no corte de 20%. Por isso, **a decisão de treinar fica em aberto** até a rodada completa com raciocínio.
 
 ## Como rodar
 
@@ -93,5 +103,5 @@ A rodada pode ser interrompida: ela continua de onde parou. Use `--pairs-per-fam
 - A ferramenta `responder` lista os motivos possíveis de abstenção, o que dá uma pista ao modelo. O teste tende a **subestimar** os erros.
 - O prompt `checklist` praticamente cita as armadilhas, então não representa um uso típico. Ele também não é o teto: ajudou em algumas famílias e piorou outras.
 - Os dados já vêm na pergunta. O teste não mede se o modelo sabe escolher a série certa.
-- O raciocínio fica desligado por padrão, porque é lento no Mac. Ligá-lo (`--think`) pode reduzir os erros e deve ser medido antes de gastar com treino.
+- O raciocínio (`--think`) só foi medido no 4B, com um prompt e 48 das 120 perguntas. Os limites de texto e de contexto também são maiores nesse modo.
 - Estas perguntas são de avaliação e **não** devem entrar no treino.

@@ -134,3 +134,10 @@ def test_model_that_never_answers_stops_and_fails():
 def test_report_handles_incomplete_run():
     assert paired([{"par": "x", "correto": True}]) == []
     assert all(v != v for v in interval([]))
+
+
+def test_truncated_reasoning_is_recorded_and_bounded():
+    cut = {"message": {"role": "assistant", "content": "", "thinking": "hmm"}, "done_reason": "length"}
+    r = ask(ITEMS[0], "falso", "checklist", True, "", lambda *_: cut)
+    assert r["cortadas"] == 2 and len(r["trajeto"]) == 2 and r["erro"] == "sem_resposta"
+    assert r["trajeto"][0]["raciocinio"] == "hmm"

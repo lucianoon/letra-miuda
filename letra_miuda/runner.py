@@ -12,6 +12,7 @@ from .snapshot import DATA
 
 RESULTS = DATA.parent / "results"
 MAX_TURNS = 8
+MAX_CUTS = 2  # desiste depois de duas respostas cortadas pelo limite de tokens
 BASE = ("Hoje é 28/12/2026. Você responde perguntas sobre estatísticas oficiais brasileiras usando os dados fornecidos. "
         "Use a ferramenta calculadora para qualquer conta. Termine sempre chamando a ferramenta responder.")
 PROMPTS = {
@@ -68,24 +69,27 @@ def answer_from_text(text: str) -> dict | None:
 def ask(item: dict, model: str, prompt: str, think: bool, host: str, send=chat) -> dict:
     user = f"{item['pergunta']}\n\nDados:\n{json.dumps(item['dados'], ensure_ascii=False)}"
     messages = [{"role": "system", "content": PROMPTS[prompt]}, {"role": "user", "content": user}]
-    trace, answer, tokens, start = [], None, 0, time.time()
+    trace, answer, tokens, cuts, start = [], None, 0, 0, time.time()
     for _ in range(MAX_TURNS):
         try:
             reply = send(host, {"model": model, "messages": messages, "tools": TOOLS, "stream": False, "think": think,
-                                "options": {"temperature": 0, "seed": 1, "num_ctx": 8192 if think else 4096,
-                                            "num_predict": 3000 if think else 500}})
+                                "options": {"temperature": 0, "seed": 1, "num_ctx": 16384 if think else 4096,
+                                            "num_predict": 6000 if think else 500}})
         except MalformedCall as e:
             trace.append({"texto": "", "chamadas": [], "malformada": str(e)[:200]})
             messages.append({"role": "user", "content": "Sua chamada de ferramenta veio malformada. Tente de novo."})
             continue
         msg = reply["message"]
         tokens += reply.get("eval_count", 0)
+        cut = reply.get("done_reason") == "length"
+        cuts += cut
         messages.append(msg)
         calls = msg.get("tool_calls") or []
-        trace.append({"texto": msg.get("content", ""), "chamadas": [c["function"] for c in calls]})
+        trace.append({"texto": msg.get("content", ""), "chamadas": [c["function"] for c in calls],
+                      **({"raciocinio": msg["thinking"]} if msg.get("thinking") else {}), **({"cortada": True} if cut else {})})
         final = next((c["function"]["arguments"] for c in calls if c["function"]["name"] == "responder"), None)
         answer = final or answer_from_text(msg.get("content"))
-        if answer:
+        if answer or cuts >= MAX_CUTS:
             break
         for c in calls:
             args = c["function"].get("arguments") or {}
@@ -97,7 +101,7 @@ def ask(item: dict, model: str, prompt: str, think: bool, host: str, send=chat) 
             messages.append({"role": "user", "content": "Registre a resposta final com a ferramenta responder."})
     return {"id": item["id"], "par": item["par"], "familia": item["familia"], "nivel": item["nivel"], "lado": item["lado"],
             "modelo": model, "prompt": prompt, "raciocinio": think, "resposta": answer, **grade(item, answer),
-            "malformadas": sum("malformada" in t for t in trace), "tokens": tokens, "segundos": round(time.time() - start, 1), "trajeto": trace}
+            "malformadas": sum("malformada" in t for t in trace), "cortadas": cuts, "tokens": tokens, "segundos": round(time.time() - start, 1), "trajeto": trace}
 
 
 def main() -> None:
